@@ -1,4 +1,17 @@
-# Gestión de turnos en un puesto de salud rural
+<h1 align="center">Gestión de turnos en un puesto de salud rural</h1>
+<p align="center"><strong>API, interfaz web y simulación para mejorar la asignación de citas</strong></p>
+
+<p align="center">
+  <a href="https://github.com/esteban-nieto/Modelacion/actions/workflows/ci.yml"><img src="https://github.com/esteban-nieto/Modelacion/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white" alt="SQLAlchemy">
+  <img src="https://img.shields.io/badge/SimPy-4B8BBE?style=flat-square" alt="SimPy">
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
+</p>
+
+---
 
 Proyecto integrador de Modelación, Simulación y Desarrollo CRUD. El sistema gestiona pacientes, profesionales, servicios y citas de un puesto de salud rural, y usa los datos históricos para simular escenarios y mejorar la asignación de turnos.
 
@@ -80,3 +93,7 @@ Cada paso lee la salida del anterior y deja sus resultados en `simulacion/salida
 - La interfaz inserta texto con `textContent` y el servidor envía una política `Content-Security-Policy` estricta.
 - Secretos únicamente por variables de entorno.
 - HTTPS mediante el proxy Caddy del `docker-compose.yml`.
+
+## Contacto
+
+**Esteban Nieto** · [GitHub](https://github.com/esteban-nieto) · [LinkedIn](https://www.linkedin.com/in/esteban-nieto-84853234a)
