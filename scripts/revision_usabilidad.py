@@ -5,10 +5,11 @@ recorre las seis tareas de docs/encuesta_usabilidad.md contra la API real, con e
 tendría en el puesto. El resultado es lo que responde el sistema, no la opinión de una persona.
 Los hallazgos de la fila "Usuario" de la tabla deben complementarse con pruebas con personas reales.
 
-Uso: python scripts/revision_usabilidad.py   (requiere la base sembrada, ver README)
+Uso: python scripts/revision_usabilidad.py   (requiere la base sembrada y las variables CLAVE_*, ver README)
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -20,7 +21,11 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
 
 SALIDA = RAIZ / "docs" / "usabilidad_simulada.json"
-CLAVES = {"administrador": "Admin12345", "operador": "Operador12345", "consulta": "Consulta12345"}
+CLAVES = {
+    "administrador": os.environ.get("CLAVE_ADMIN", ""),
+    "operador": os.environ.get("CLAVE_OPERADOR", ""),
+    "consulta": os.environ.get("CLAVE_CONSULTA", ""),
+}
 CORREOS = {"administrador": "administrador@saludrural.co", "operador": "operador@saludrural.co", "consulta": "consulta@saludrural.co"}
 
 # Perfiles simulados: rol, nivel técnico (1-5 de la encuesta) y si comete un error de captura.

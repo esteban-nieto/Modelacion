@@ -28,11 +28,8 @@ SERVICIOS = {
 NOMBRES = ["Ana", "Luis", "María", "Carlos", "Rosa", "Jorge", "Lucía", "Pedro", "Elena", "Juan", "Marta", "Diego"]
 APELLIDOS = ["Gómez", "Rodríguez", "Pérez", "Sánchez", "Torres", "Ramírez", "Castro", "Vargas", "Moreno", "Ortiz"]
 
-CLAVES = {
-    "administrador": os.environ.get("CLAVE_ADMIN", "Admin12345"),
-    "operador": os.environ.get("CLAVE_OPERADOR", "Operador12345"),
-    "consulta": os.environ.get("CLAVE_CONSULTA", "Consulta12345"),
-}
+VARIABLES_DE_CLAVE = {"administrador": "CLAVE_ADMIN", "operador": "CLAVE_OPERADOR", "consulta": "CLAVE_CONSULTA"}
+CLAVES = {rol: os.environ.get(variable, "") for rol, variable in VARIABLES_DE_CLAVE.items()}
 
 
 def tiempo_de_servicio(rng, servicio):
@@ -149,4 +146,7 @@ if __name__ == "__main__":
     if "--forzar" not in sys.argv and base_con_datos():
         print("La base ya tiene datos; use --forzar para reiniciarla")
     else:
+        faltantes = [VARIABLES_DE_CLAVE[rol] for rol, clave in CLAVES.items() if not clave]
+        if faltantes:
+            sys.exit(f"Defina {', '.join(faltantes)} antes de sembrar los usuarios")
         sembrar()

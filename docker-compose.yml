@@ -17,9 +17,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg2://turnos:${POSTGRES_PASSWORD}@base_datos:5432/turnos
       SECRET_KEY: ${SECRET_KEY:?defina SECRET_KEY}
-      CLAVE_ADMIN: ${CLAVE_ADMIN:-Admin12345}
-      CLAVE_OPERADOR: ${CLAVE_OPERADOR:-Operador12345}
-      CLAVE_CONSULTA: ${CLAVE_CONSULTA:-Consulta12345}
+      CLAVE_ADMIN: ${CLAVE_ADMIN:-}
+      CLAVE_OPERADOR: ${CLAVE_OPERADOR:-}
+      CLAVE_CONSULTA: ${CLAVE_CONSULTA:-}
     depends_on:
       base_datos:
         condition: service_healthy

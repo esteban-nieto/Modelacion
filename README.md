@@ -33,7 +33,7 @@ Proyecto integrador de Modelación, Simulación y Desarrollo CRUD. El sistema ge
 Copy-Item .env.example .env
 ```
 
-Edite `.env` y defina `SECRET_KEY`, `POSTGRES_PASSWORD` y, si lo desea, las claves de los usuarios de demostración:
+Edite `.env` y defina `SECRET_KEY`, `POSTGRES_PASSWORD` y las claves de los usuarios de demostración (`CLAVE_ADMIN`, `CLAVE_OPERADOR` y `CLAVE_CONSULTA`). Sin esas claves la base no se siembra:
 
 ```powershell
 docker compose --env-file .env up --build
@@ -47,19 +47,20 @@ La aplicación queda en `https://localhost:8443` (el certificado es local y el n
 python -m venv .venv
 .venv\Scripts\pip install -r requirements-dev.txt
 $env:SECRET_KEY = .venv\Scripts\python -c "import secrets; print(secrets.token_urlsafe(48))"
+$env:CLAVE_ADMIN = "..."; $env:CLAVE_OPERADOR = "..."; $env:CLAVE_CONSULTA = "..."
 .venv\Scripts\python scripts\sembrar_datos.py
 .venv\Scripts\python -m uvicorn app.main:app
 ```
 
 Abra `http://localhost:8000`. La documentación interactiva de la API está en `/docs`.
 
-Usuarios de demostración (cambian con las variables `CLAVE_ADMIN`, `CLAVE_OPERADOR` y `CLAVE_CONSULTA`):
+Usuarios de demostración, con la clave que defina en cada variable:
 
-| Rol | Correo | Clave por defecto |
+| Rol | Correo | Variable de la clave |
 | --- | --- | --- |
-| administrador | administrador@saludrural.co | Admin12345 |
-| operador | operador@saludrural.co | Operador12345 |
-| consulta | consulta@saludrural.co | Consulta12345 |
+| administrador | administrador@saludrural.co | `CLAVE_ADMIN` |
+| operador | operador@saludrural.co | `CLAVE_OPERADOR` |
+| consulta | consulta@saludrural.co | `CLAVE_CONSULTA` |
 
 ## Pruebas
 

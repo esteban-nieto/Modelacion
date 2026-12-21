@@ -128,3 +128,17 @@ def test_rechaza_secret_key_de_ejemplo_o_corta(monkeypatch):
         monkeypatch.setattr(config, "SECRET_KEY", clave)
         with pytest.raises(RuntimeError):
             seguridad.crear_token(1, "administrador")
+
+
+def test_sembrar_exige_claves_de_usuarios(monkeypatch):
+    import runpy
+    import sys
+    from pathlib import Path
+
+    for variable in ("CLAVE_ADMIN", "CLAVE_OPERADOR", "CLAVE_CONSULTA"):
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setattr(sys, "argv", ["sembrar_datos.py", "--forzar"])
+    script = Path(__file__).resolve().parent.parent / "scripts" / "sembrar_datos.py"
+    with pytest.raises(SystemExit) as salida:
+        runpy.run_path(str(script), run_name="__main__")
+    assert "CLAVE_ADMIN" in str(salida.value)
