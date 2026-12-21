@@ -21,7 +21,7 @@ function crear(etiqueta, atributos = {}, ...hijos) {
 }
 
 function mensajeDeError(cuerpo) {
-  if (!cuerpo || !cuerpo.detail) return "No se pudo completar la operación";
+  if (!cuerpo || !cuerpo.detail) return "No pudimos completar la operación. Intente de nuevo.";
   if (typeof cuerpo.detail === "string") return cuerpo.detail;
   return cuerpo.detail
     .map((e) => {
@@ -58,6 +58,20 @@ function formatoFecha(texto) {
   return texto ? texto.replace("T", " ").slice(0, 16) : "";
 }
 
+const estados = {
+  programada: { texto: "Programada", clase: "neutra" },
+  atendida: { texto: "■ Atendida", clase: "exito" },
+  cancelada: { texto: "✕ Cancelada", clase: "apagada" },
+  no_asistio: { texto: "● Inasistió", clase: "peligro" },
+  normal: { texto: "Normal", clase: "neutra" },
+  prioritaria: { texto: "Prioritaria", clase: "destacada" },
+};
+
+function insignia(valor) {
+  const estado = estados[valor] || { texto: valor, clase: "neutra" };
+  return crear("span", { class: `insignia ${estado.clase}`, texto: estado.texto });
+}
+
 const puedeEscribir = () => ["administrador", "operador"].includes(sesion.rol);
 const esAdmin = () => sesion.rol === "administrador";
 
@@ -70,8 +84,8 @@ const recursos = {
       { campo: "paciente_id", etiqueta: "Paciente" },
       { campo: "servicio_id", etiqueta: "Servicio", ver: (f) => nombreDe(catalogos.servicios, f.servicio_id) },
       { campo: "profesional_id", etiqueta: "Profesional", ver: (f) => nombreDe(catalogos.profesionales, f.profesional_id) },
-      { campo: "estado", etiqueta: "Estado", orden: true },
-      { campo: "prioridad", etiqueta: "Prioridad", orden: true },
+      { campo: "estado", etiqueta: "Estado", orden: true, insignia: true },
+      { campo: "prioridad", etiqueta: "Prioridad", orden: true, insignia: true },
     ],
     campos: [
       { nombre: "documento_paciente", etiqueta: "Documento del paciente", tipo: "text", requerido: true, patron: "\\d{5,15}" },
@@ -179,7 +193,7 @@ const vistas = {
 };
 
 function opcionesDe(campo) {
-  if (campo.opciones) return campo.opciones.map((o) => ({ valor: o, texto: o }));
+  if (campo.opciones) return campo.opciones.map((o) => ({ valor: o, texto: estados[o] ? estados[o].texto.replace(/^\S\s/, "") : o }));
   return catalogos[campo.fuente].map((e) => ({ valor: e.id, texto: e.nombre }));
 }
 
@@ -255,7 +269,7 @@ async function leerFormulario(config, formulario) {
 async function resolverPaciente(datos) {
   const resultado = await api(`/api/pacientes?busqueda=${encodeURIComponent(datos.documento_paciente)}&tamano=1`);
   const paciente = resultado.items.find((p) => p.documento === datos.documento_paciente);
-  if (!paciente) throw new Error("No existe un paciente con ese documento");
+  if (!paciente) throw new Error("No encontramos un paciente con ese documento. Revise el número.");
   datos.paciente_id = paciente.id;
   delete datos.documento_paciente;
 }
@@ -325,7 +339,9 @@ function dibujarLista(nombre) {
     });
     if (!config.soloLectura) encabezados.push(crear("th", { texto: "Acciones" }));
     const filas = pagina.items.map((registro) => {
-      const celdas = config.columnas.map((c) => crear("td", { texto: String(c.ver ? c.ver(registro) : registro[c.campo] ?? "") }));
+      const celdas = config.columnas.map((c) =>
+        c.insignia ? crear("td", {}, insignia(registro[c.campo])) : crear("td", { texto: String(c.ver ? c.ver(registro) : registro[c.campo] ?? "") })
+      );
       if (!config.soloLectura) celdas.push(crear("td", {}, acciones(registro)));
       return crear("tr", {}, celdas);
     });
@@ -343,8 +359,8 @@ function dibujarLista(nombre) {
 
   function acciones(registro) {
     const botones = [];
-    if (puedeEscribir()) botones.push(crear("button", { class: "secundario", texto: "Editar", onclick: () => abrirFormulario(nombre, config, registro, cargar) }));
-    if (esAdmin()) botones.push(crear("button", { class: "peligro", texto: "Eliminar", onclick: () => eliminar(registro) }));
+    if (puedeEscribir()) botones.push(crear("button", { class: "secundario compacto", texto: "Editar", onclick: () => abrirFormulario(nombre, config, registro, cargar) }));
+    if (esAdmin()) botones.push(crear("button", { class: "peligro compacto", texto: "Eliminar", onclick: () => eliminar(registro) }));
     return crear("div", { class: "celda-acciones" }, botones);
   }
 
@@ -375,7 +391,7 @@ function dibujarLista(nombre) {
     );
   }
   if (puedeEscribir() && !config.soloLectura && !(config.soloAdmin && !esAdmin())) {
-    herramientas.append(crear("button", { texto: "Nuevo", onclick: () => abrirFormulario(nombre, config, null, cargar) }));
+    herramientas.append(crear("button", { class: "principal", texto: "Nuevo", onclick: () => abrirFormulario(nombre, config, null, cargar) }));
   }
   contenedor.append(crear("h2", { texto: config.titulo }), herramientas, crear("div", { class: "resultado" }));
   cargar();
@@ -406,7 +422,7 @@ function dibujarTablero() {
         ),
         crear("h3", { texto: "Alertas de capacidad" }),
         alertas.length
-          ? alertas.map((a) => crear("div", { class: "alerta", texto: `${a.servicio}: espera media de ${a.espera_media_min} min supera el umbral de ${a.umbral_min} min` }))
+          ? alertas.map((a) => crear("div", { class: "alerta", texto: `▲ ${a.servicio}: espera media de ${a.espera_media_min} min supera el umbral de ${a.umbral_min} min` }))
           : crear("p", { texto: "Sin alertas: las esperas están dentro del umbral." })
       );
     })
@@ -415,7 +431,7 @@ function dibujarTablero() {
 }
 
 function tarjetaIndicador(etiqueta, valor) {
-  return crear("div", { class: "panel" }, crear("div", { class: "indicador", texto: String(valor) }), crear("div", { class: "etiqueta", texto: etiqueta }));
+  return crear("div", { class: "panel" }, crear("div", { class: "etiqueta", texto: etiqueta }), crear("div", { class: "indicador", texto: String(valor) }));
 }
 
 function tablaSimple(encabezados, filas) {
@@ -426,7 +442,7 @@ function tablaSimple(encabezados, filas) {
       "table",
       {},
       crear("thead", {}, crear("tr", {}, encabezados.map((e) => crear("th", { texto: e })))),
-      crear("tbody", {}, filas.map((f) => crear("tr", {}, f.map((v) => crear("td", { texto: String(v) })))))
+      crear("tbody", {}, filas.map((f) => crear("tr", {}, f.map((v) => (v instanceof Node ? crear("td", {}, v) : crear("td", { texto: String(v) }))))))
     )
   );
 }
@@ -441,7 +457,7 @@ function dibujarCola() {
         citas.length
           ? tablaSimple(
               ["Turno", "Prioridad", "Llegada", "Servicio", "Profesional"],
-              citas.map((c, i) => [i + 1, c.prioridad, formatoFecha(c.llegada), nombreDe(catalogos.servicios, c.servicio_id), nombreDe(catalogos.profesionales, c.profesional_id)])
+              citas.map((c, i) => [i + 1, insignia(c.prioridad), formatoFecha(c.llegada), nombreDe(catalogos.servicios, c.servicio_id), nombreDe(catalogos.profesionales, c.profesional_id)])
             )
           : crear("p", { texto: "No hay citas programadas en espera." })
       );
@@ -489,7 +505,7 @@ function dibujarReportes() {
       "div",
       { class: "herramientas" },
       tipo, desde, hasta, periodo,
-      crear("button", { texto: "Consultar", onclick: consultar }),
+      crear("button", { class: "principal", texto: "Consultar", onclick: consultar }),
       crear("button", { class: "secundario", texto: "Descargar CSV", onclick: () => descargar(`/api/reportes/${tipo.value}?${parametros("csv")}`, `${tipo.value}.csv`) }),
       puedeEscribir() ? crear("button", { class: "secundario", texto: "Exportar datos para simulación", onclick: () => descargar("/api/exportar/citas.csv", "citas_historicas.csv") }) : null
     ),
