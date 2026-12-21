@@ -34,7 +34,10 @@ def validar_referencias(db, modelo, datos):
             continue
         for clave_foranea in columna.foreign_keys:
             destino = clave_foranea.column
-            if db.execute(select(destino).where(destino == valor)).first() is None:
+            consulta = select(destino).where(destino == valor)
+            if "eliminado" in destino.table.c:
+                consulta = consulta.where(destino.table.c.eliminado.is_(False))
+            if db.execute(consulta).first() is None:
                 raise HTTPException(422, f"No existe el registro referenciado en {columna.name}")
 
 

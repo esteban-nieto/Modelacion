@@ -24,10 +24,18 @@ def verificar_clave(clave, almacenada):
     return hmac.compare_digest(_derivar(clave, bytes.fromhex(sal_hex)), bytes.fromhex(hash_hex))
 
 
+CLAVES_DE_EJEMPLO = {"cambiar-por-un-valor-largo-y-aleatorio"}
+
+CLAVE_SENUELO = hashear_clave(os.urandom(16).hex())
+
+
 def _clave_secreta():
-    if not config.SECRET_KEY:
+    clave = config.SECRET_KEY
+    if not clave:
         raise RuntimeError("Falta la variable de entorno SECRET_KEY")
-    return config.SECRET_KEY
+    if clave in CLAVES_DE_EJEMPLO or len(clave.encode()) < 32:
+        raise RuntimeError("SECRET_KEY debe ser un valor aleatorio de al menos 32 caracteres")
+    return clave
 
 
 def crear_token(usuario_id, rol):

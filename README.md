@@ -46,7 +46,7 @@ La aplicación queda en `https://localhost:8443` (el certificado es local y el n
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements-dev.txt
-$env:SECRET_KEY = "una-clave-larga-y-aleatoria"
+$env:SECRET_KEY = .venv\Scripts\python -c "import secrets; print(secrets.token_urlsafe(48))"
 .venv\Scripts\python scripts\sembrar_datos.py
 .venv\Scripts\python -m uvicorn app.main:app
 ```

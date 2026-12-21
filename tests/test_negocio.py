@@ -119,3 +119,12 @@ def test_tablero_y_alertas(cliente, entrar, cita_valida, umbral):
     assert datos["reales"]["citas_atendidas"] == 1
     assert datos["alertas"][0]["servicio"] == "Medicina general"
     assert cliente.get("/api/alertas/capacidad", headers=cabecera).json()
+
+
+def test_rechaza_secret_key_de_ejemplo_o_corta(monkeypatch):
+    from app import config, seguridad
+
+    for clave in ("cambiar-por-un-valor-largo-y-aleatorio", "corta"):
+        monkeypatch.setattr(config, "SECRET_KEY", clave)
+        with pytest.raises(RuntimeError):
+            seguridad.crear_token(1, "administrador")

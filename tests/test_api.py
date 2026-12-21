@@ -104,3 +104,19 @@ def test_encabezados_de_seguridad(cliente):
     respuesta = cliente.get("/")
     assert respuesta.headers["X-Content-Type-Options"] == "nosniff"
     assert "default-src 'self'" in respuesta.headers["Content-Security-Policy"]
+
+
+def test_filtro_con_valor_invalido_devuelve_422(cliente, entrar):
+    cabecera = entrar("consulta")
+    assert cliente.get("/api/profesionales?sede_id=abc", headers=cabecera).status_code == 422
+    assert cliente.get("/api/profesionales?sede_id=1", headers=cabecera).json()["total"] == 1
+
+
+def test_cita_no_puede_apuntar_a_paciente_eliminado(cliente, entrar, cita_valida):
+    assert cliente.delete("/api/pacientes/1", headers=entrar("administrador")).status_code == 204
+    assert cliente.post("/api/citas", json=cita_valida, headers=entrar("operador")).status_code == 422
+
+
+def test_login_con_correo_inexistente(cliente):
+    respuesta = cliente.post("/api/auth/login", json={"correo": "nadie@prueba.co", "clave": "Prueba12345"})
+    assert respuesta.status_code == 401

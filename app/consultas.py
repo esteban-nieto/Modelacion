@@ -1,13 +1,18 @@
 from math import ceil
 
+from fastapi import HTTPException
 from sqlalchemy import func, or_, select
 
 
 def convertir(columna, valor):
     try:
-        return columna.type.python_type(valor)
-    except (ValueError, TypeError, NotImplementedError):
+        tipo = columna.type.python_type
+    except NotImplementedError:
         return valor
+    try:
+        return tipo(valor)
+    except (ValueError, TypeError):
+        raise HTTPException(422, f"Valor inválido para el filtro {columna.name}")
 
 
 def listar(db, modelo, filtros, busqueda, campos_busqueda, orden, direccion, pagina, tamano):
