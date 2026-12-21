@@ -1,3 +1,12 @@
+x-entorno-api: &entorno-api
+  DATABASE_URL: postgresql+psycopg2://turnos:${POSTGRES_PASSWORD}@base_datos:5432/turnos
+  SECRET_KEY: ${SECRET_KEY:?defina SECRET_KEY}
+  TOKEN_MINUTOS: ${TOKEN_MINUTOS:-120}
+  UMBRAL_ESPERA_MIN: ${UMBRAL_ESPERA_MIN:-30}
+  CLAVE_ADMIN: ${CLAVE_ADMIN:-}
+  CLAVE_OPERADOR: ${CLAVE_OPERADOR:-}
+  CLAVE_CONSULTA: ${CLAVE_CONSULTA:-}
+
 services:
   base_datos:
     image: postgres:16-alpine
@@ -10,19 +19,28 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U turnos -d turnos"]
       interval: 5s
+      timeout: 3s
       retries: 10
+      start_period: 10s
+    restart: unless-stopped
 
-  api:
+  # Siembra los datos de demostración la primera vez; si la base ya tiene datos no hace nada
+  semilla:
     build: .
-    environment:
-      DATABASE_URL: postgresql+psycopg2://turnos:${POSTGRES_PASSWORD}@base_datos:5432/turnos
-      SECRET_KEY: ${SECRET_KEY:?defina SECRET_KEY}
-      CLAVE_ADMIN: ${CLAVE_ADMIN:-}
-      CLAVE_OPERADOR: ${CLAVE_OPERADOR:-}
-      CLAVE_CONSULTA: ${CLAVE_CONSULTA:-}
+    command: ["python", "scripts/sembrar_datos.py"]
+    environment: *entorno-api
     depends_on:
       base_datos:
         condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    environment: *entorno-api
+    depends_on:
+      semilla:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
   proxy:
     image: caddy:2-alpine
@@ -33,7 +51,9 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_datos:/data
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   datos:
