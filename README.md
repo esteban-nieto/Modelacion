@@ -36,10 +36,10 @@ Copy-Item .env.example .env
 Edite `.env` y defina `SECRET_KEY`, `POSTGRES_PASSWORD` y, si lo desea, las claves de los usuarios de demostración:
 
 ```powershell
-docker compose --env-file .env up --build
+docker compose up --build
 ```
 
-La aplicación queda en `https://localhost:8443` (el certificado es local y el navegador pedirá confirmarlo). Al primer arranque se siembran 700 pacientes y más de 4 000 citas.
+La aplicación queda en `https://localhost:8443` (el certificado es local y el navegador pedirá confirmarlo). Al primer arranque se siembran 700 pacientes y más de 4 000 citas. En los siguientes arranques se conservan los datos; `docker compose down -v` borra la base para empezar de cero.
 
 ## Ejecución local
 
