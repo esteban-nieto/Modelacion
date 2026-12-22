@@ -546,6 +546,16 @@ function dibujarTablero() {
           celdaCifra("Ocupación media real", reales.ocupacion_media_pct, "%"),
         ]),
         crear(
+          "section",
+          { class: "bloque bloque-grafico" },
+          crear("h3", { texto: "Espera media: real frente a simulación" }),
+          graficoComparativo([
+            ["Real", reales.espera_media_min],
+            ["Simulación base", proyectados && proyectados.base.espera_media_min.media],
+            ["Recomendado", proyectados && proyectados.recomendado.espera_media_min.media],
+          ])
+        ),
+        crear(
           "div",
           { class: "tablero-columnas" },
           crear(
@@ -570,6 +580,22 @@ function dibujarTablero() {
     })
     .catch((error) => avisar(error.message));
   return contenedor;
+}
+
+// Barras horizontales; los valores sin simulación se omiten. El ancho se fija con CSSOM
+// (style.width) porque la política CSP no permite atributos style en línea.
+function graficoComparativo(filas) {
+  const validas = filas.filter(([, valor]) => typeof valor === "number");
+  const maximo = Math.max(1, ...validas.map(([, valor]) => valor));
+  return crear(
+    "div",
+    { class: "grafico", role: "img", "aria-label": validas.map(([n, v]) => `${n}: ${cifra(v)} minutos`).join(", ") },
+    validas.map(([nombre, valor], i) => {
+      const relleno = crear("div", { class: i === 0 ? "relleno" : "relleno simulado" });
+      relleno.style.width = `${(100 * valor) / maximo}%`;
+      return crear("div", { class: "fila" }, crear("span", { texto: nombre }), crear("div", { class: "pista" }, relleno), crear("span", { texto: `${cifra(valor)} min` }));
+    })
+  );
 }
 
 function celdaCifra(etiqueta, valor, unidad) {

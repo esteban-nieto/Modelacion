@@ -433,6 +433,16 @@ th.ordenable:hover { color: var(--indigo); }
 .bloque .vacio { border-top: 3px solid var(--indigo); }
 .bloque .vacio .icono { color: var(--vereda); opacity: 1; }
 
+.bloque-grafico { margin-bottom: 28px; }
+.grafico { display: grid; gap: 0; border-top: 3px solid var(--indigo); }
+.grafico .fila { display: grid; grid-template-columns: 160px 1fr 90px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--borde); font-size: 15px; }
+.grafico .fila span:last-child { font-family: var(--fuente-titulos); font-weight: 600; text-align: right; }
+.grafico .pista { background: var(--neutro); height: 14px; overflow: hidden; }
+.grafico .relleno { background: var(--indigo); height: 100%; transform-origin: left center; animation: crecer-barra 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.grafico .relleno.simulado { background: var(--indigo-suave); }
+@keyframes crecer-barra { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 600px) { .grafico .fila { grid-template-columns: 96px 1fr 70px; gap: 10px; font-size: 14px; } }
+
 /* ---------- Cola de atención: pantalla de turno y línea de espera ---------- */
 .cola { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 .pantalla {

@@ -5,6 +5,11 @@ from sqlalchemy import func, or_, select
 
 
 def convertir(columna, valor):
+    """Convierte el valor de un filtro al tipo de la columna.
+
+    Si el valor no se puede convertir, responde 422 con un mensaje claro en lugar de
+    ignorar el filtro en silencio. Los tipos sin conversión conocida pasan como texto.
+    """
     try:
         tipo = columna.type.python_type
     except NotImplementedError:
@@ -12,7 +17,7 @@ def convertir(columna, valor):
     try:
         return tipo(valor)
     except (ValueError, TypeError):
-        raise HTTPException(422, f"Valor inválido para el filtro {columna.name}")
+        raise HTTPException(422, f"Valor no válido para el filtro {columna.key}")
 
 
 def listar(db, modelo, filtros, busqueda, campos_busqueda, orden, direccion, pagina, tamano):
