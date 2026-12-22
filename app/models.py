@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Table, Text, func
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Table, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -56,7 +56,7 @@ class Profesional(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     nombre: Mapped[str] = mapped_column(String(100))
-    sede_id: Mapped[int] = mapped_column(ForeignKey("sedes.id"))
+    sede_id: Mapped[int] = mapped_column(ForeignKey("sedes.id"), index=True)
     eliminado: Mapped[bool] = mapped_column(default=False)
     servicios: Mapped[list[Servicio]] = relationship(secondary=profesional_servicio, lazy="selectin")
 
@@ -74,9 +74,13 @@ class Paciente(Base):
 
 class Cita(Base):
     __tablename__ = "citas"
+    __table_args__ = (
+        Index("ix_citas_sede_estado_llegada", "sede_id", "estado", "llegada"),
+        Index("ix_citas_profesional_estado", "profesional_id", "estado"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    paciente_id: Mapped[int] = mapped_column(ForeignKey("pacientes.id"))
+    paciente_id: Mapped[int] = mapped_column(ForeignKey("pacientes.id"), index=True)
     profesional_id: Mapped[int] = mapped_column(ForeignKey("profesionales.id"))
     servicio_id: Mapped[int] = mapped_column(ForeignKey("servicios.id"))
     sede_id: Mapped[int] = mapped_column(ForeignKey("sedes.id"))

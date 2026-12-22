@@ -119,3 +119,26 @@ def test_tablero_y_alertas(cliente, entrar, cita_valida, umbral):
     assert datos["reales"]["citas_atendidas"] == 1
     assert datos["alertas"][0]["servicio"] == "Medicina general"
     assert cliente.get("/api/alertas/capacidad", headers=cabecera).json()
+
+
+def test_rechaza_secret_key_de_ejemplo_o_corta(monkeypatch):
+    from app import config, seguridad
+
+    for clave in ("cambiar-por-un-valor-largo-y-aleatorio", "corta"):
+        monkeypatch.setattr(config, "SECRET_KEY", clave)
+        with pytest.raises(RuntimeError):
+            seguridad.crear_token(1, "administrador")
+
+
+def test_sembrar_exige_claves_de_usuarios(monkeypatch):
+    import runpy
+    import sys
+    from pathlib import Path
+
+    for variable in ("CLAVE_ADMIN", "CLAVE_OPERADOR", "CLAVE_CONSULTA"):
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setattr(sys, "argv", ["sembrar_datos.py", "--forzar"])
+    script = Path(__file__).resolve().parent.parent / "scripts" / "sembrar_datos.py"
+    with pytest.raises(SystemExit) as salida:
+        runpy.run_path(str(script), run_name="__main__")
+    assert "CLAVE_ADMIN" in str(salida.value)

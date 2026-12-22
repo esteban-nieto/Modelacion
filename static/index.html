@@ -3,15 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Turnos en puestos de salud rurales</title>
-  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/estilos.css?v=3">
+  <meta name="theme-color" content="#22306B">
+  <title>Turnos Rurales</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fuentes/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fuentes/sora-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/estilos.css">
 </head>
 <body>
   <section id="vista-login" class="login">
     <form id="form-login" class="tarjeta" novalidate>
-      <img src="/static/logo.svg" alt="" width="56" height="56" class="logo">
-      <h1>Turnos de salud rural</h1>
+      <div class="marca marca-login">
+        <svg class="simbolo" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#22306B"/><circle cx="32" cy="33" r="17" fill="none" stroke="#FFFFFF" stroke-width="5"/><path d="M32 16A17 17 0 0 1 49 33" fill="none" stroke="#F0A929" stroke-width="5" stroke-linecap="round"/><path d="M32 24v9h7" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h1 class="nombre-marca">Turnos <span class="acento">Rurales</span></h1>
+      </div>
+      <p class="lema">Menos fila, más consulta.</p>
       <label>Correo
         <input type="email" name="correo" required autocomplete="username">
       </label>
@@ -19,14 +25,16 @@
         <input type="password" name="clave" required autocomplete="current-password">
       </label>
       <p id="error-login" class="error" role="alert"></p>
-      <button type="submit">Ingresar</button>
+      <button type="submit" class="principal">Ingresar</button>
     </form>
   </section>
 
   <div id="vista-app" hidden>
     <header class="barra">
-      <img src="/static/logo.svg" alt="" width="32" height="32" class="logo-barra">
-      <strong>Turnos de salud rural</strong>
+      <div class="marca">
+        <svg class="simbolo" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#FFFFFF"/><circle cx="32" cy="33" r="17" fill="none" stroke="#22306B" stroke-width="5"/><path d="M32 16A17 17 0 0 1 49 33" fill="none" stroke="#F0A929" stroke-width="5" stroke-linecap="round"/><path d="M32 24v9h7" fill="none" stroke="#22306B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <strong class="nombre-marca">Turnos <span class="acento">Rurales</span></strong>
+      </div>
       <button id="abrir-menu" type="button" class="secundario" aria-expanded="false" aria-controls="menu">Menú</button>
       <nav id="menu" aria-label="Secciones"></nav>
       <span id="usuario"></span>
@@ -45,7 +53,7 @@
       <p id="error-dialogo" class="error" role="alert"></p>
       <div class="acciones">
         <button type="button" id="cancelar-dialogo" class="secundario">Cancelar</button>
-        <button type="submit">Guardar</button>
+        <button type="submit" class="principal">Guardar</button>
       </div>
     </form>
   </dialog>

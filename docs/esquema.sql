@@ -43,6 +43,8 @@ CREATE TABLE profesionales (
 	FOREIGN KEY(sede_id) REFERENCES sedes (id)
 );
 
+CREATE INDEX ix_profesionales_sede_id ON profesionales (sede_id);
+
 CREATE TABLE usuarios (
 	id SERIAL NOT NULL, 
 	nombre VARCHAR(100) NOT NULL, 
@@ -90,6 +92,12 @@ CREATE TABLE citas (
 );
 
 CREATE INDEX ix_citas_llegada ON citas (llegada);
+
+CREATE INDEX ix_citas_paciente_id ON citas (paciente_id);
+
+CREATE INDEX ix_citas_sede_estado_llegada ON citas (sede_id, estado, llegada);
+
+CREATE INDEX ix_citas_profesional_estado ON citas (profesional_id, estado);
 
 CREATE TABLE profesional_servicio (
 	profesional_id INTEGER NOT NULL, 

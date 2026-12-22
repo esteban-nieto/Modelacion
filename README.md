@@ -1,4 +1,17 @@
-# Gestión de turnos en un puesto de salud rural
+<h1 align="center">Gestión de turnos en un puesto de salud rural</h1>
+<p align="center"><strong>API, interfaz web y simulación para mejorar la asignación de citas</strong></p>
+
+<p align="center">
+  <a href="https://github.com/esteban-nieto/Modelacion/actions/workflows/ci.yml"><img src="https://github.com/esteban-nieto/Modelacion/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white" alt="SQLAlchemy">
+  <img src="https://img.shields.io/badge/SimPy-4B8BBE?style=flat-square" alt="SimPy">
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
+</p>
+
+---
 
 Proyecto integrador de Modelación, Simulación y Desarrollo CRUD. El sistema gestiona pacientes, profesionales, servicios y citas de un puesto de salud rural, y usa los datos históricos para simular escenarios y mejorar la asignación de turnos.
 
@@ -20,33 +33,34 @@ Proyecto integrador de Modelación, Simulación y Desarrollo CRUD. El sistema ge
 Copy-Item .env.example .env
 ```
 
-Edite `.env` y defina `SECRET_KEY`, `POSTGRES_PASSWORD` y, si lo desea, las claves de los usuarios de demostración:
+Edite `.env` y defina `SECRET_KEY`, `POSTGRES_PASSWORD` y las claves de los usuarios de demostración (`CLAVE_ADMIN`, `CLAVE_OPERADOR` y `CLAVE_CONSULTA`). Sin esas claves la base no se siembra:
 
 ```powershell
-docker compose --env-file .env up --build
+docker compose up --build
 ```
 
-La aplicación queda en `https://localhost:8443` (el certificado es local y el navegador pedirá confirmarlo). Al primer arranque se siembran 700 pacientes y más de 4 000 citas.
+La aplicación queda en `https://localhost:8443` (el certificado es local y el navegador pedirá confirmarlo). Al primer arranque se siembran 700 pacientes y más de 4 000 citas. En los siguientes arranques se conservan los datos; `docker compose down -v` borra la base para empezar de cero.
 
 ## Ejecución local
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements-dev.txt
-$env:SECRET_KEY = "una-clave-larga-y-aleatoria"
+$env:SECRET_KEY = .venv\Scripts\python -c "import secrets; print(secrets.token_urlsafe(48))"
+$env:CLAVE_ADMIN = "..."; $env:CLAVE_OPERADOR = "..."; $env:CLAVE_CONSULTA = "..."
 .venv\Scripts\python scripts\sembrar_datos.py
 .venv\Scripts\python -m uvicorn app.main:app
 ```
 
 Abra `http://localhost:8000`. La documentación interactiva de la API está en `/docs`.
 
-Usuarios de demostración (cambian con las variables `CLAVE_ADMIN`, `CLAVE_OPERADOR` y `CLAVE_CONSULTA`):
+Usuarios de demostración, con la clave que defina en cada variable:
 
-| Rol | Correo | Clave por defecto |
+| Rol | Correo | Variable de la clave |
 | --- | --- | --- |
-| administrador | administrador@saludrural.co | Admin12345 |
-| operador | operador@saludrural.co | Operador12345 |
-| consulta | consulta@saludrural.co | Consulta12345 |
+| administrador | administrador@saludrural.co | `CLAVE_ADMIN` |
+| operador | operador@saludrural.co | `CLAVE_OPERADOR` |
+| consulta | consulta@saludrural.co | `CLAVE_CONSULTA` |
 
 ## Despliegue en Railway
 
@@ -120,3 +134,7 @@ El modelo de Vensim se calibra con los primeros 30 días del CRUD y se valida co
 ## Salidas regeneradas
 
 Los archivos de `simulacion/salidas/` y `simulacion/datos/` se generan con los scripts de arriba. Con las versiones fijadas en `requirements-dev.txt`, los resultados son reproducibles; si cambia el entorno (por ejemplo, otra versión de numpy o scipy), los números pueden variar en las últimas cifras. Por eso los cambios en esos archivos se revisan como salidas nuevas y no como cambios de código.
+
+## Contacto
+
+**Esteban Nieto** · [GitHub](https://github.com/esteban-nieto) · [LinkedIn](https://www.linkedin.com/in/esteban-nieto-84853234a)

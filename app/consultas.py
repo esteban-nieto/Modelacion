@@ -17,7 +17,7 @@ def convertir(columna, valor):
     try:
         return tipo(valor)
     except (ValueError, TypeError):
-        raise HTTPException(422, f"Valor no válido para el filtro '{columna.key}': {valor!r}")
+        raise HTTPException(422, f"Valor no válido para el filtro {columna.key}")
 
 
 def listar(db, modelo, filtros, busqueda, campos_busqueda, orden, direccion, pagina, tamano):
