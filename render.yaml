@@ -1,0 +1,22 @@
+# Despliegue de prueba en Render (plan gratis). La base SQLite vive en /tmp y se reinicia con cada arranque.
+services:
+  - type: web
+    name: modelacion
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /
+    dockerCommand: /bin/sh -c "python scripts/sembrar_datos.py && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*"
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        value: sqlite:////tmp/turnos.db
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CLAVE_ADMIN
+        generateValue: true
+      - key: CLAVE_OPERADOR
+        generateValue: true
+      - key: CLAVE_CONSULTA
+        generateValue: true
