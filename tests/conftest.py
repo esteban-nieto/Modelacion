@@ -12,13 +12,14 @@ from app import config
 from app.database import Base, Sesion, motor
 from app.main import app
 from app.models import Paciente, Profesional, Rol, Sede, Servicio, Usuario
-from app.seguridad import hashear_clave
+from app.seguridad import hashear_clave, limite_login
 
 CLAVE = "Prueba12345"
 
 
 @pytest.fixture(autouse=True)
 def base_de_datos():
+    limite_login.limpiar()
     Base.metadata.drop_all(motor)
     Base.metadata.create_all(motor)
     with Sesion() as db:

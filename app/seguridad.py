@@ -1,6 +1,9 @@
 import hashlib
 import hmac
 import os
+import threading
+import time
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -45,3 +48,41 @@ def crear_token(usuario_id, rol):
 
 def leer_token(token):
     return jwt.decode(token, _clave_secreta(), algorithms=["HS256"])
+
+
+class LimiteDeIntentos:
+    """Ventana deslizante en memoria; alcanza para una sola instancia de la API."""
+
+    def __init__(self, maximo: int, ventana_segundos: int):
+        self.maximo = maximo
+        self.ventana = ventana_segundos
+        self._registros: dict[str, deque[float]] = defaultdict(deque)
+        self._candado = threading.Lock()
+
+    def _vigentes(self, clave: str, ahora: float) -> deque[float]:
+        registro = self._registros[clave]
+        while registro and ahora - registro[0] > self.ventana:
+            registro.popleft()
+        return registro
+
+    def bloqueado(self, clave: str) -> bool:
+        with self._candado:
+            return len(self._vigentes(clave, time.monotonic())) >= self.maximo
+
+    def registrar_fallo(self, clave: str) -> None:
+        ahora = time.monotonic()
+        with self._candado:
+            self._vigentes(clave, ahora).append(ahora)
+            if len(self._registros) > 10_000:
+                for k in [k for k, r in self._registros.items() if not r or ahora - r[-1] > self.ventana]:
+                    del self._registros[k]
+
+    def limpiar(self, clave: str | None = None) -> None:
+        with self._candado:
+            if clave is None:
+                self._registros.clear()
+            else:
+                self._registros.pop(clave, None)
+
+
+limite_login = LimiteDeIntentos(maximo=5, ventana_segundos=15 * 60)

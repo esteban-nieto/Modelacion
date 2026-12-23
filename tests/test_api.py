@@ -120,3 +120,13 @@ def test_cita_no_puede_apuntar_a_paciente_eliminado(cliente, entrar, cita_valida
 def test_login_con_correo_inexistente(cliente):
     respuesta = cliente.post("/api/auth/login", json={"correo": "nadie@prueba.co", "clave": "Prueba12345"})
     assert respuesta.status_code == 401
+
+
+def test_login_se_bloquea_tras_cinco_fallos(cliente):
+    for _ in range(5):
+        respuesta = cliente.post("/api/auth/login", json={"correo": "operador@prueba.co", "clave": "otra"})
+        assert respuesta.status_code == 401
+    bloqueado = cliente.post("/api/auth/login", json={"correo": "operador@prueba.co", "clave": "Prueba12345"})
+    assert bloqueado.status_code == 429
+    otro = cliente.post("/api/auth/login", json={"correo": "consulta@prueba.co", "clave": "Prueba12345"})
+    assert otro.status_code == 200
