@@ -28,4 +28,5 @@ USER 1001:1001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=4)"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# SEMBRAR_AL_INICIAR=1 carga los datos de demostración antes de arrancar (útil donde no hay un servicio de semilla aparte)
+CMD ["sh", "-c", "if [ \"$SEMBRAR_AL_INICIAR\" = 1 ]; then python scripts/sembrar_datos.py || exit 1; fi; exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'"]

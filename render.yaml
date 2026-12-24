@@ -6,10 +6,11 @@ services:
     plan: free
     region: virginia
     healthCheckPath: /
-    dockerCommand: /bin/sh -c "python scripts/sembrar_datos.py && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*"
     envVars:
       - key: PORT
         value: "8000"
+      - key: SEMBRAR_AL_INICIAR
+        value: "1"
       - key: DATABASE_URL
         value: sqlite:////tmp/turnos.db
       - key: SECRET_KEY
