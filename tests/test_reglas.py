@@ -61,3 +61,18 @@ def test_fecha_de_nacimiento_futura(cliente, entrar):
     manana = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00")
     datos = {"documento": "888888", "nombre": "Futuro Paciente", "telefono": "3100000000", "fecha_nacimiento": manana}
     assert cliente.post("/api/pacientes", json=datos, headers=entrar("operador")).status_code == 422
+
+
+def test_admin_no_se_elimina_ni_deja_el_sistema_sin_administrador(cliente, entrar):
+    cabecera = entrar("administrador")
+    assert cliente.delete("/api/usuarios/1", headers=cabecera).status_code == 409
+    degradado = {"nombre": "administrador", "correo": "administrador@prueba.co", "rol_id": 2}
+    assert cliente.put("/api/usuarios/1", json=degradado, headers=cabecera).status_code == 409
+    assert cliente.delete("/api/usuarios/2", headers=cabecera).status_code == 204
+    nuevo = {"nombre": "Segundo Admin", "correo": "admin2@prueba.co", "clave": "Segura12345", "rol_id": 1}
+    segundo_id = cliente.post("/api/usuarios", json=nuevo, headers=cabecera).json()["id"]
+    assert cliente.put("/api/usuarios/1", json=degradado, headers=cabecera).status_code == 200
+    token = cliente.post("/api/auth/login", json={"correo": "admin2@prueba.co", "clave": "Segura12345"}).json()["token"]
+    segundo = {"Authorization": f"Bearer {token}"}
+    assert cliente.delete(f"/api/usuarios/{segundo_id}", headers=segundo).status_code == 409
+    assert cliente.delete("/api/usuarios/1", headers=segundo).status_code == 204
