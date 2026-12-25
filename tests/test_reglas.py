@@ -103,3 +103,17 @@ def test_hash_corrupto_no_rompe_el_login():
 def test_clave_demasiado_larga(cliente):
     respuesta = cliente.post("/api/auth/login", json={"correo": "operador@prueba.co", "clave": "a1" * 100})
     assert respuesta.status_code == 422
+
+
+def test_reporte_hasta_incluye_todo_el_dia(cliente, entrar, cita_valida):
+    cabecera = entrar("operador")
+    cliente.post("/api/citas", json=cita_valida, headers=cabecera)
+    assert cliente.get("/api/reportes/tiempos?hasta=2024-03-04", headers=cabecera).json()[0]["citas"] == 1
+    assert cliente.get("/api/reportes/tiempos?hasta=2024-03-04T07:59:00", headers=cabecera).json() == []
+    assert cliente.get("/api/reportes/tiempos?desde=2024-03-05", headers=cabecera).json() == []
+
+
+def test_csv_no_deja_formulas_activas():
+    texto = reportes.a_csv([{"profesional": "=HYPERLINK(\"http://x\")", "minutos": -3, "sede": "@SUM(A1)"}])
+    fila = texto.splitlines()[1]
+    assert fila.startswith("\"'=HYPERLINK") and ",-3," in fila and fila.endswith("'@SUM(A1)")

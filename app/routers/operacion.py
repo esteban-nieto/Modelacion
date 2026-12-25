@@ -37,7 +37,7 @@ def reporte(
     if nombre not in REPORTES:
         raise HTTPException(404, "Reporte no encontrado")
     try:
-        filas = reportes.citas_atendidas(db, reportes.interpretar_fecha(desde), reportes.interpretar_fecha(hasta))
+        filas = reportes.citas_atendidas(db, reportes.interpretar_fecha(desde), reportes.interpretar_fecha(hasta, fin_de_dia=True))
     except ValueError:
         raise HTTPException(422, "Las fechas deben tener formato ISO (AAAA-MM-DD)")
     resultado = REPORTES[nombre](filas, periodo) if nombre == "volumen" else REPORTES[nombre](filas)
