@@ -117,3 +117,10 @@ def test_csv_no_deja_formulas_activas():
     texto = reportes.a_csv([{"profesional": "=HYPERLINK(\"http://x\")", "minutos": -3, "sede": "@SUM(A1)"}])
     fila = texto.splitlines()[1]
     assert fila.startswith("\"'=HYPERLINK") and ",-3," in fila and fila.endswith("'@SUM(A1)")
+
+
+def test_buscar_paciente_por_documento_exacto(cliente, entrar):
+    cabecera = entrar("operador")
+    crear_paciente(cliente, cabecera, "1234567")
+    pagina = cliente.get("/api/pacientes?documento=123456&tamano=1", headers=cabecera).json()
+    assert pagina["total"] == 1 and pagina["items"][0]["documento"] == "123456"

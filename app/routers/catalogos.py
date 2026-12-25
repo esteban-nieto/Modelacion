@@ -57,7 +57,7 @@ RECURSOS = [
         PacienteEntrada,
         PacienteSalida,
         ("nombre", "documento"),
-        (),
+        ("documento",),
         ("id", "nombre", "documento"),
     ),
     Recurso(
