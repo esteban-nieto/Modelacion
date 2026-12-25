@@ -84,9 +84,9 @@ def crear_router(recurso):
     @router.post("", response_model=salida, status_code=201)
     def crear(datos: recurso.entrada, db=Depends(obtener_db), usuario=Depends(requiere_roles(*recurso.escritura))):
         valores = datos.model_dump()
+        validar_referencias(db, recurso.modelo, valores)
         if recurso.preparar:
             valores = recurso.preparar(db, valores, None)
-        validar_referencias(db, recurso.modelo, valores)
         registro = recurso.modelo(**valores)
         db.add(registro)
         guardar(db, db.flush)
@@ -103,9 +103,9 @@ def crear_router(recurso):
     ):
         registro = obtener_o_404(db, recurso.modelo, registro_id)
         valores = datos.model_dump()
+        validar_referencias(db, recurso.modelo, valores)
         if recurso.preparar:
             valores = recurso.preparar(db, valores, registro)
-        validar_referencias(db, recurso.modelo, valores)
         for campo, valor in valores.items():
             setattr(registro, campo, valor)
         auditoria.registrar(db, usuario, recurso.nombre, registro.id, "actualizar", datos.model_dump(exclude={"clave"}))
