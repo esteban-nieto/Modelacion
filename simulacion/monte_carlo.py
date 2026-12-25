@@ -41,14 +41,19 @@ def esperas_fila_por_profesional(llegadas, duraciones, asignados, servidores):
     return esperas
 
 
+def llegadas_esperadas(especificacion, demanda):
+    # Se usa la media de la distribución ajustada: el último parámetro solo es la media en la exponencial
+    return MINUTOS_JORNADA * demanda / construir(especificacion["llegadas"]).mean()
+
+
 def jornada(rng, parametros, demanda, factor_servicio, fila_unica):
     esperas, sin_atender = [], 0
     for servicio in servicios_de(parametros):
         especificacion = parametros[servicio]
-        escala_llegadas = especificacion["llegadas"]["parametros"][-1]
-        cantidad = rng.poisson(MINUTOS_JORNADA * demanda / escala_llegadas)
+        cantidad = rng.poisson(llegadas_esperadas(especificacion, demanda))
         llegadas = np.sort(rng.uniform(0, MINUTOS_JORNADA, cantidad))
-        duraciones = construir(especificacion["servicio"]).rvs(size=cantidad, random_state=rng) * factor_servicio
+        duraciones = construir(especificacion["servicio"]).rvs(size=cantidad, random_state=rng)
+        duraciones = np.maximum(duraciones, 0.0) * factor_servicio
         presentes = int((rng.random(especificacion["profesionales"]) > PROBABILIDAD_AUSENCIA).sum())
         if presentes == 0:
             sin_atender += cantidad
