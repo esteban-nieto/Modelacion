@@ -35,8 +35,13 @@ class RolSalida(Salida):
 class UsuarioEntrada(BaseModel):
     nombre: str = Field(min_length=3, max_length=100)
     correo: EmailStr
-    clave: str | None = None
+    clave: str | None = Field(None, max_length=128)
     rol_id: int = Field(gt=0)
+
+    @field_validator("correo")
+    @classmethod
+    def correo_en_minusculas(cls, valor):
+        return valor.lower()
 
     @field_validator("clave")
     @classmethod
@@ -154,7 +159,12 @@ class AuditoriaSalida(Salida):
 
 class LoginEntrada(BaseModel):
     correo: EmailStr
-    clave: str = Field(min_length=1)
+    clave: str = Field(min_length=1, max_length=128)
+
+    @field_validator("correo")
+    @classmethod
+    def correo_en_minusculas(cls, valor):
+        return valor.lower()
 
 
 class LoginSalida(BaseModel):

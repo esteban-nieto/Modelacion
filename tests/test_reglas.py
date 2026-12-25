@@ -76,3 +76,30 @@ def test_admin_no_se_elimina_ni_deja_el_sistema_sin_administrador(cliente, entra
     segundo = {"Authorization": f"Bearer {token}"}
     assert cliente.delete(f"/api/usuarios/{segundo_id}", headers=segundo).status_code == 409
     assert cliente.delete("/api/usuarios/1", headers=segundo).status_code == 204
+
+
+def test_correo_sin_distinguir_mayusculas(cliente, entrar):
+    assert cliente.post("/api/auth/login", json={"correo": "Administrador@Prueba.co", "clave": "Prueba12345"}).status_code == 200
+    datos = {"nombre": "Con Mayusculas", "correo": "Mayus@Prueba.co", "clave": "Segura12345", "rol_id": 2}
+    creado = cliente.post("/api/usuarios", json=datos, headers=entrar("administrador"))
+    assert creado.json()["correo"] == "mayus@prueba.co"
+    repetido = {**datos, "correo": "MAYUS@prueba.co"}
+    assert cliente.post("/api/usuarios", json=repetido, headers=entrar("administrador")).status_code == 409
+
+
+def test_tokens_mal_formados_se_rechazan(cliente):
+    expira = datetime.now(timezone.utc) + timedelta(minutes=5)
+    sin_numero = jwt.encode({"sub": "abc", "rol": "administrador", "exp": expira}, config.SECRET_KEY, algorithm="HS256")
+    sin_vencimiento = jwt.encode({"sub": "1", "rol": "administrador"}, config.SECRET_KEY, algorithm="HS256")
+    for token in (sin_numero, sin_vencimiento):
+        assert cliente.get("/api/auth/yo", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+
+
+def test_hash_corrupto_no_rompe_el_login():
+    assert verificar_clave("Prueba12345", "no-es-un-hash") is False
+    assert verificar_clave("Prueba12345", "zz$zz") is False
+
+
+def test_clave_demasiado_larga(cliente):
+    respuesta = cliente.post("/api/auth/login", json={"correo": "operador@prueba.co", "clave": "a1" * 100})
+    assert respuesta.status_code == 422

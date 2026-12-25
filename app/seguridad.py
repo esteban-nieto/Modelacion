@@ -23,8 +23,12 @@ def hashear_clave(clave):
 
 
 def verificar_clave(clave, almacenada):
-    sal_hex, hash_hex = almacenada.split("$")
-    return hmac.compare_digest(_derivar(clave, bytes.fromhex(sal_hex)), bytes.fromhex(hash_hex))
+    try:
+        sal_hex, hash_hex = almacenada.split("$")
+        sal, esperado = bytes.fromhex(sal_hex), bytes.fromhex(hash_hex)
+    except (AttributeError, ValueError):
+        return False
+    return hmac.compare_digest(_derivar(clave, sal), esperado)
 
 
 CLAVES_DE_EJEMPLO = {"cambiar-por-un-valor-largo-y-aleatorio"}
@@ -47,7 +51,7 @@ def crear_token(usuario_id, rol):
 
 
 def leer_token(token):
-    return jwt.decode(token, _clave_secreta(), algorithms=["HS256"])
+    return jwt.decode(token, _clave_secreta(), algorithms=["HS256"], options={"require": ["exp", "sub"]})
 
 
 class LimiteDeIntentos:

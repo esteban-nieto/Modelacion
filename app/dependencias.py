@@ -17,10 +17,10 @@ def usuario_actual(credenciales: HTTPAuthorizationCredentials | None = Depends(e
     if credenciales is None:
         raise HTTPException(401, "Autenticación requerida")
     try:
-        datos = leer_token(credenciales.credentials)
-    except jwt.PyJWTError:
+        usuario_id = int(leer_token(credenciales.credentials)["sub"])
+    except (jwt.PyJWTError, ValueError):
         raise HTTPException(401, "Token inválido o vencido")
-    usuario = db.get(Usuario, int(datos["sub"]))
+    usuario = db.get(Usuario, usuario_id)
     if usuario is None or usuario.eliminado:
         raise HTTPException(401, "Usuario no disponible")
     return usuario
