@@ -1,0 +1,63 @@
+from datetime import datetime, timedelta, timezone
+
+import jwt
+
+from app import config
+from app.negocio import reportes
+from app.seguridad import verificar_clave
+
+
+def crear_paciente(cliente, cabecera, documento):
+    datos = {"documento": documento, "nombre": f"Paciente {documento}", "telefono": "3100000000", "fecha_nacimiento": "1980-01-01T00:00:00"}
+    return cliente.post("/api/pacientes", json=datos, headers=cabecera).json()["id"]
+
+
+def test_profesional_no_atiende_dos_citas_a_la_vez(cliente, entrar, cita_valida):
+    cabecera = entrar("operador")
+    assert cliente.post("/api/citas", json=cita_valida, headers=cabecera).status_code == 201
+    otro = crear_paciente(cliente, cabecera, "777777")
+    cruzada = {**cita_valida, "paciente_id": otro, "inicio_atencion": "2024-03-04T08:20:00", "fin_atencion": "2024-03-04T08:40:00"}
+    respuesta = cliente.post("/api/citas", json=cruzada, headers=cabecera)
+    assert respuesta.status_code == 409 and "profesional" in respuesta.json()["detail"]
+    seguida = {**cruzada, "inicio_atencion": "2024-03-04T08:30:00", "fin_atencion": "2024-03-04T08:50:00"}
+    assert cliente.post("/api/citas", json=seguida, headers=cabecera).status_code == 201
+
+
+def test_paciente_no_esta_en_dos_atenciones_a_la_vez(cliente, entrar, cita_valida):
+    cabecera = entrar("operador")
+    cliente.post("/api/citas", json=cita_valida, headers=cabecera)
+    otro = cliente.post("/api/profesionales", json={"nombre": "Dr. Otro", "sede_id": 1, "servicios_ids": [1]}, headers=cabecera).json()["id"]
+    cruzada = {**cita_valida, "profesional_id": otro, "inicio_atencion": "2024-03-04T08:15:00", "fin_atencion": "2024-03-04T08:25:00"}
+    respuesta = cliente.post("/api/citas", json=cruzada, headers=cabecera)
+    assert respuesta.status_code == 409 and "paciente" in respuesta.json()["detail"]
+
+
+def test_editar_cita_no_choca_consigo_misma(cliente, entrar, cita_valida):
+    cabecera = entrar("operador")
+    cita = cliente.post("/api/citas", json=cita_valida, headers=cabecera).json()
+    cambio = {**cita_valida, "fin_atencion": "2024-03-04T08:35:00"}
+    assert cliente.put(f"/api/citas/{cita['id']}", json=cambio, headers=cabecera).status_code == 200
+
+
+def test_cita_cancelada_lleva_estado_y_tiempos_coherentes(cliente, entrar, cita_valida):
+    cabecera = entrar("operador")
+    cancelada = {**cita_valida, "estado": "cancelada"}
+    assert cliente.post("/api/citas", json=cancelada, headers=cabecera).status_code == 422
+    programada_terminada = {**cita_valida, "estado": "programada"}
+    assert cliente.post("/api/citas", json=programada_terminada, headers=cabecera).status_code == 422
+    sin_tiempos = {**cancelada, "inicio_atencion": None, "fin_atencion": None}
+    assert cliente.post("/api/citas", json=sin_tiempos, headers=cabecera).status_code == 201
+
+
+def test_fechas_con_zona_horaria_se_guardan_en_hora_local(cliente, entrar, cita_valida):
+    cabecera = entrar("operador")
+    mezclada = {**cita_valida, "llegada": "2024-03-04T13:00:00Z"}
+    respuesta = cliente.post("/api/citas", json=mezclada, headers=cabecera)
+    assert respuesta.status_code == 201
+    assert respuesta.json()["llegada"] == "2024-03-04T08:00:00"
+
+
+def test_fecha_de_nacimiento_futura(cliente, entrar):
+    manana = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00")
+    datos = {"documento": "888888", "nombre": "Futuro Paciente", "telefono": "3100000000", "fecha_nacimiento": manana}
+    assert cliente.post("/api/pacientes", json=datos, headers=entrar("operador")).status_code == 422

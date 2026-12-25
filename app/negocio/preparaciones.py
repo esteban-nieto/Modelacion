@@ -1,7 +1,7 @@
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
-from app.models import Profesional, Servicio
+from app.models import Cita, Profesional, Servicio
 from app.seguridad import hashear_clave
 
 
@@ -23,6 +23,22 @@ def preparar_profesional(db, datos, existente):
     return datos
 
 
+def cruce_de_atencion(db, datos, existente):
+    inicio, fin = datos.get("inicio_atencion"), datos.get("fin_atencion")
+    if not (inicio and fin):
+        return None
+    consulta = select(Cita).where(
+        Cita.eliminado.is_(False),
+        Cita.estado == "atendida",
+        Cita.inicio_atencion < fin,
+        Cita.fin_atencion > inicio,
+        or_(Cita.profesional_id == datos["profesional_id"], Cita.paciente_id == datos["paciente_id"]),
+    )
+    if existente is not None:
+        consulta = consulta.where(Cita.id != existente.id)
+    return db.scalars(consulta.limit(1)).first()
+
+
 def preparar_cita(db, datos, existente):
     profesional = db.get(Profesional, datos["profesional_id"])
     if profesional is None or profesional.eliminado:
@@ -31,4 +47,8 @@ def preparar_cita(db, datos, existente):
         raise HTTPException(422, "El profesional no pertenece a la sede indicada")
     if datos["servicio_id"] not in {s.id for s in profesional.servicios}:
         raise HTTPException(422, "El profesional no presta el servicio indicado")
+    cruce = cruce_de_atencion(db, datos, existente)
+    if cruce is not None:
+        quien = "El profesional" if cruce.profesional_id == datos["profesional_id"] else "El paciente"
+        raise HTTPException(409, f"{quien} ya tiene la cita {cruce.id} en ese horario de atención")
     return datos
