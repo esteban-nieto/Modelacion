@@ -45,8 +45,10 @@ async function api(ruta, { metodo = "GET", cuerpo, crudo = false } = {}) {
   return respuesta.status === 204 ? null : respuesta.json();
 }
 
-function avisar(texto) {
-  $("#mensaje").textContent = texto;
+function avisar(texto, exito = false) {
+  const mensaje = $("#mensaje");
+  mensaje.textContent = texto;
+  mensaje.dataset.tipo = exito ? "exito" : "error";
 }
 
 function nombreDe(lista, id) {
@@ -358,7 +360,7 @@ async function abrirFormulario(nombre, config, registro, alGuardar) {
       await api(ruta, { metodo: registro ? "PUT" : "POST", cuerpo: datos });
       dialogo.close();
       if (nombre === "profesionales" || nombre === "sedes" || nombre === "servicios") await cargarCatalogos();
-      avisar("Registro guardado");
+      avisar("Registro guardado", true);
       alGuardar();
     } catch (error) {
       $("#error-dialogo").textContent = error.message;
@@ -430,15 +432,24 @@ function dibujarLista(nombre) {
       return;
     }
     const encabezados = config.columnas.map((c) => {
-      const marca = c.orden && consulta.orden === c.campo ?(consulta.direccion === "asc" ? " ▲" : " ▼") : "";
+      const activo = c.orden && consulta.orden === c.campo;
+      const marca = activo ? (consulta.direccion === "asc" ? " ▲" : " ▼") : "";
+      const ordenar = () => {
+        consulta.direccion = activo && consulta.direccion === "asc" ? "desc" : "asc";
+        consulta.orden = c.campo;
+        cargar();
+      };
       return crear("th", {
         class: c.orden ? "ordenable" : null,
         texto: c.etiqueta + marca,
-        onclick: c.orden
-          ? () => {
-              consulta.direccion = consulta.orden === c.campo && consulta.direccion === "asc" ? "desc" : "asc";
-              consulta.orden = c.campo;
-              cargar();
+        tabindex: c.orden ? "0" : null,
+        "aria-sort": activo ? (consulta.direccion === "asc" ? "ascending" : "descending") : null,
+        onclick: c.orden ? ordenar : null,
+        onkeydown: c.orden
+          ? (e) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              ordenar();
             }
           : null,
       });
@@ -472,7 +483,7 @@ function dibujarLista(nombre) {
     if (!window.confirm("¿Eliminar este registro? Quedará marcado como eliminado.")) return;
     try {
       await api(`/api/${nombre}/${registro.id}`, { metodo: "DELETE" });
-      avisar("Registro eliminado");
+      avisar("Registro eliminado", true);
       cargar();
     } catch (error) {
       avisar(error.message);
