@@ -1,9 +1,18 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 T = TypeVar("T")
+
+# Colombia no tiene horario de verano; las fechas se guardan como hora local sin zona.
+ZONA_LOCAL = timezone(timedelta(hours=-5))
+
+
+def a_hora_local(valor):
+    if valor is not None and valor.tzinfo is not None:
+        return valor.astimezone(ZONA_LOCAL).replace(tzinfo=None)
+    return valor
 
 
 class Pagina(BaseModel, Generic[T]):
@@ -26,8 +35,13 @@ class RolSalida(Salida):
 class UsuarioEntrada(BaseModel):
     nombre: str = Field(min_length=3, max_length=100)
     correo: EmailStr
-    clave: str | None = None
+    clave: str | None = Field(None, max_length=128)
     rol_id: int = Field(gt=0)
+
+    @field_validator("correo")
+    @classmethod
+    def correo_en_minusculas(cls, valor):
+        return valor.lower()
 
     @field_validator("clave")
     @classmethod
@@ -75,18 +89,28 @@ class ProfesionalSalida(Salida):
     servicios: list[ServicioSalida]
 
 
-class PacienteEntrada(BaseModel):
+class PacienteBase(BaseModel):
     documento: str = Field(pattern=r"^\d{5,15}$")
     nombre: str = Field(min_length=3, max_length=100)
     telefono: str = Field(pattern=r"^\d{7,15}$")
     fecha_nacimiento: datetime
 
 
-class PacienteSalida(PacienteEntrada, Salida):
+class PacienteEntrada(PacienteBase):
+    @field_validator("fecha_nacimiento")
+    @classmethod
+    def nacimiento_pasado(cls, valor):
+        valor = a_hora_local(valor)
+        if valor > datetime.now():
+            raise ValueError("La fecha de nacimiento no puede estar en el futuro")
+        return valor
+
+
+class PacienteSalida(PacienteBase, Salida):
     pass
 
 
-class CitaEntrada(BaseModel):
+class CitaBase(BaseModel):
     paciente_id: int = Field(gt=0)
     profesional_id: int = Field(gt=0)
     servicio_id: int = Field(gt=0)
@@ -97,8 +121,20 @@ class CitaEntrada(BaseModel):
     estado: Literal["programada", "atendida", "cancelada", "no_asistio"] = "programada"
     prioridad: Literal["normal", "prioritaria"] = "normal"
 
+
+# Las reglas solo se aplican a lo que entra; la salida no debe fallar por registros antiguos.
+class CitaEntrada(CitaBase):
+    @field_validator("llegada", "inicio_atencion", "fin_atencion")
+    @classmethod
+    def sin_zona_horaria(cls, valor):
+        return a_hora_local(valor)
+
     @model_validator(mode="after")
     def tiempos_coherentes(self):
+        if self.estado in ("cancelada", "no_asistio") and (self.inicio_atencion or self.fin_atencion):
+            raise ValueError("Una cita cancelada o sin asistencia no puede tener tiempos de atención")
+        if self.estado == "programada" and self.fin_atencion:
+            raise ValueError("Si la atención ya terminó, la cita debe quedar como atendida")
         if self.inicio_atencion and self.inicio_atencion < self.llegada:
             raise ValueError("El inicio de atención no puede ser anterior a la llegada")
         if self.fin_atencion and (not self.inicio_atencion or self.fin_atencion < self.inicio_atencion):
@@ -108,7 +144,7 @@ class CitaEntrada(BaseModel):
         return self
 
 
-class CitaSalida(CitaEntrada, Salida):
+class CitaSalida(CitaBase, Salida):
     pass
 
 
@@ -123,7 +159,12 @@ class AuditoriaSalida(Salida):
 
 class LoginEntrada(BaseModel):
     correo: EmailStr
-    clave: str = Field(min_length=1)
+    clave: str = Field(min_length=1, max_length=128)
+
+    @field_validator("correo")
+    @classmethod
+    def correo_en_minusculas(cls, valor):
+        return valor.lower()
 
 
 class LoginSalida(BaseModel):

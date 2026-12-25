@@ -1,11 +1,12 @@
 import csv
 import io
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, time
 
 from sqlalchemy import select
 
 from app.models import Cita, Profesional, Servicio
+from app.schemas import a_hora_local
 
 MINUTOS_JORNADA = 540
 
@@ -87,15 +88,27 @@ def volumen_por_periodo(filas, periodo="dia"):
     return [{"periodo": clave, "citas": total} for clave, total in sorted(conteo.items())]
 
 
+def celda_segura(valor):
+    # Evita que Excel o LibreOffice interpreten un nombre como fórmula al abrir el CSV
+    if isinstance(valor, str) and valor.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + valor
+    return valor
+
+
 def a_csv(filas):
     if not filas:
         return ""
     salida = io.StringIO()
     escritor = csv.DictWriter(salida, fieldnames=list(filas[0].keys()), lineterminator="\n")
     escritor.writeheader()
-    escritor.writerows(filas)
+    escritor.writerows({k: celda_segura(v) for k, v in fila.items()} for fila in filas)
     return salida.getvalue()
 
 
-def interpretar_fecha(texto):
-    return datetime.fromisoformat(texto) if texto else None
+def interpretar_fecha(texto, fin_de_dia=False):
+    if not texto:
+        return None
+    valor = a_hora_local(datetime.fromisoformat(texto))
+    if fin_de_dia and len(texto) == 10:
+        return datetime.combine(valor.date(), time.max)
+    return valor

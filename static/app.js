@@ -332,7 +332,7 @@ async function leerFormulario(config, formulario) {
 }
 
 async function resolverPaciente(datos) {
-  const resultado = await api(`/api/pacientes?busqueda=${encodeURIComponent(datos.documento_paciente)}&tamano=1`);
+  const resultado = await api(`/api/pacientes?documento=${encodeURIComponent(datos.documento_paciente)}&tamano=1`);
   const paciente = resultado.items.find((p) => p.documento === datos.documento_paciente);
   if (!paciente) throw new Error("No encontramos un paciente con ese documento. Revise el número.");
   datos.paciente_id = paciente.id;

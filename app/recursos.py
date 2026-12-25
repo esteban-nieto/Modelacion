@@ -25,6 +25,7 @@ class Recurso:
     escritura: tuple = ESCRITURA
     borrado: tuple = ADMIN
     preparar: Callable | None = None
+    antes_de_eliminar: Callable | None = None
 
 
 def validar_referencias(db, modelo, datos):
@@ -83,9 +84,9 @@ def crear_router(recurso):
     @router.post("", response_model=salida, status_code=201)
     def crear(datos: recurso.entrada, db=Depends(obtener_db), usuario=Depends(requiere_roles(*recurso.escritura))):
         valores = datos.model_dump()
+        validar_referencias(db, recurso.modelo, valores)
         if recurso.preparar:
             valores = recurso.preparar(db, valores, None)
-        validar_referencias(db, recurso.modelo, valores)
         registro = recurso.modelo(**valores)
         db.add(registro)
         guardar(db, db.flush)
@@ -102,9 +103,9 @@ def crear_router(recurso):
     ):
         registro = obtener_o_404(db, recurso.modelo, registro_id)
         valores = datos.model_dump()
+        validar_referencias(db, recurso.modelo, valores)
         if recurso.preparar:
             valores = recurso.preparar(db, valores, registro)
-        validar_referencias(db, recurso.modelo, valores)
         for campo, valor in valores.items():
             setattr(registro, campo, valor)
         auditoria.registrar(db, usuario, recurso.nombre, registro.id, "actualizar", datos.model_dump(exclude={"clave"}))
@@ -114,6 +115,8 @@ def crear_router(recurso):
     @router.delete("/{registro_id}", status_code=204)
     def eliminar(registro_id: int, db=Depends(obtener_db), usuario=Depends(requiere_roles(*recurso.borrado))):
         registro = obtener_o_404(db, recurso.modelo, registro_id)
+        if recurso.antes_de_eliminar:
+            recurso.antes_de_eliminar(db, registro, usuario)
         registro.eliminado = True
         auditoria.registrar(db, usuario, recurso.nombre, registro.id, "eliminar")
         guardar(db)

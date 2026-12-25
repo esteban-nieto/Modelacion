@@ -92,3 +92,10 @@ def test_intervalo_de_confianza():
 
     resultado = intervalo([10, 12, 14, 16, 18])
     assert resultado["media"] == 14 and resultado["ic_inf"] < 14 < resultado["ic_sup"]
+
+
+def test_llegadas_esperadas_usan_la_media_de_la_distribucion():
+    gamma = {"llegadas": {"distribucion": "gamma", "parametros": [2.0, 0.0, 5.0]}}
+    assert monte_carlo.llegadas_esperadas(gamma, 1.0) == pytest.approx(54)
+    exponencial = {"llegadas": {"distribucion": "expon", "parametros": [0.0, 15.0]}}
+    assert monte_carlo.llegadas_esperadas(exponencial, 2.0) == pytest.approx(72)

@@ -1,6 +1,6 @@
 from app.dependencias import ADMIN
 from app.models import Cita, Paciente, Profesional, Sede, Servicio, Usuario
-from app.negocio.preparaciones import preparar_cita, preparar_profesional, preparar_usuario
+from app.negocio.preparaciones import antes_de_eliminar_usuario, preparar_cita, preparar_profesional, preparar_usuario
 from app.recursos import Recurso, crear_router
 from app.schemas import (
     CitaEntrada,
@@ -29,6 +29,7 @@ RECURSOS = [
         lectura=ADMIN,
         escritura=ADMIN,
         preparar=preparar_usuario,
+        antes_de_eliminar=antes_de_eliminar_usuario,
     ),
     Recurso("sedes", Sede, SedeEntrada, SedeSalida, ("nombre", "vereda"), (), ("id", "nombre", "vereda")),
     Recurso(
@@ -56,7 +57,7 @@ RECURSOS = [
         PacienteEntrada,
         PacienteSalida,
         ("nombre", "documento"),
-        (),
+        ("documento",),
         ("id", "nombre", "documento"),
     ),
     Recurso(
